@@ -12,7 +12,7 @@ from models import Deal, Article, PriceHistory
 
 logger = logging.getLogger(__name__)
 
-# Interface
+
 class Scraper(ABC):
 
     @abstractmethod

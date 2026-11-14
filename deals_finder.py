@@ -102,7 +102,8 @@ def main():
     exclude_keywords = args.exclude.split(",") if args.exclude else None
     
     filtered_deals, rejected_deals = filter_deals(
-        all_deals, 
+        all_deals,
+        scraper,
         min_discount=args.min_discount, 
         min_price_drop=args.min_price_drop,
         min_competitor_discount=args.min_competitor_discount,

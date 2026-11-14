@@ -1,20 +1,36 @@
 import logging
 import time
 from typing import List, Optional, Tuple
-from scrapers import HardgamersScraper
+from scrapers import HardgamersScraper, Scraper
 from models import Deal, RejectedDeal, Article
 
 logger = logging.getLogger(__name__)
 
-def validate_single_deal(deal: Deal) -> Deal:
+def validate_single_deal(deal: Deal, scraper: Scraper, hardgamers_scraper: Optional[HardgamersScraper] ) -> Deal:
     """
     Validate a single deal against market competitors and 30-day price history.
     """
     logger.info(f"Validating deal: {deal.title}")
-    hardgamers_parser = HardgamersScraper()
+
     # 1. Market Competitor Search
+    if isinstance(scraper, HardgamersScraper):
+        hardgamers_scraper = scraper
+    fill_competitors_data_with_hardgamers(deal, hardgamers_scraper)
+
+    # 2. Fetch 30-day Price History
     try:
-        competitors: list[Article] = hardgamers_parser.search_competitors(deal)
+        time.sleep(0.2)
+        history = scraper.fetch_price_history(deal.source_url)
+        deal.history = history
+    except Exception as e:
+        logger.warning(f"History fetch failed for '{deal.title}': {e}")
+
+    return deal
+
+
+def fill_competitors_data_with_hardgamers(deal: Deal, hardgamers_scraper: HardgamersScraper):
+    try:
+        competitors: list[Article] = hardgamers_scraper.search_competitors(deal)
         if competitors:
             competitors.sort(key=lambda a: a.current_price)
             min_comp_price = competitors[0].current_price
@@ -24,7 +40,7 @@ def validate_single_deal(deal: Deal) -> Deal:
             deal.competitors = competitors
             deal.min_competitor_price = min_comp_price
             deal.min_competitor_link = min_comp_link
-            
+
             if min_comp_price > 0:
                 market_discount = ((min_comp_price - deal.current_price) / min_comp_price) * 100.0
                 deal.market_discount_percent = round(market_discount, 1)
@@ -44,18 +60,10 @@ def validate_single_deal(deal: Deal) -> Deal:
     except Exception as e:
         logger.warning(f"Market search failed for '{deal.title}': {e}")
 
-    # 2. Fetch 30-day Price History
-    try:
-        time.sleep(0.2)
-        history = hardgamers_parser.fetch_price_history(deal.source_url)
-        deal.history = history
-    except Exception as e:
-        logger.warning(f"History fetch failed for '{deal.title}': {e}")
-
-    return deal
 
 def filter_deals(
-    deals: List[Deal], 
+    deals: List[Deal],
+    scraper: Scraper,
     min_discount: Optional[int] = None, 
     min_price_drop: Optional[float] = None,
     min_competitor_discount: Optional[float] = None,
@@ -149,9 +157,10 @@ def filter_deals(
         )
 
         accepted_deals: List[Deal] = []
+        hardgamers_scraper = HardgamersScraper()
 
         for i, deal in enumerate(deals_to_validate, 1):
-            validate_single_deal(deal)
+            validate_single_deal(deal, scraper, hardgamers_scraper)
             query_str = f" [Búsqueda: '{deal.search_keywords}']" if deal.search_keywords else ""
             logger.info(f"[{i}/{total_to_validate}] Analizado '{deal.title[:40]}' ({deal.store}){query_str}...")
 

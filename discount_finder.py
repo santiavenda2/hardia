@@ -79,7 +79,7 @@ def main():
         ProductWithTargetPrice(keywords=["274QPF"], target_price=490_000),
         ProductWithTargetPrice(keywords=["27GS85Q"], target_price=630_000),
         ProductWithTargetPrice(keywords=["32GS85Q"], target_price=700_000),
-        ProductWithTargetPrice(keywords=["LOGITECH", "MX KEYS S"], target_price=150_000, exact=True),
+        ProductWithTargetPrice(keywords=["LOGITECH", "MX KEYS S"], target_price=140_000, exact=True),
         ProductWithTargetPrice(keywords=["LOGITECH", "MX MASTER 4"], target_price=140_000, exact=True),
         ProductWithTargetPrice(keywords=["LOGITECH", "MX MASTER 3S"], target_price=100_000, exact=True),
         ProductWithTargetPrice(keywords=["LOGITECH", "BRIO 100"], target_price=50_000),
